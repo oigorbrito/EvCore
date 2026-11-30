@@ -33,6 +33,7 @@ pub(super) fn spawn_window_probe(
             Provider::OpenAiCodex
             | Provider::OpenRouter
             | Provider::Vercel
+            | Provider::XAi
             | Provider::CheaperInference => endpoint
                 .list_models()
                 .await

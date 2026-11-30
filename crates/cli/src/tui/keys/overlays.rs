@@ -60,6 +60,12 @@ pub(crate) fn handle_overlay_key(
             PickerEvent::Activated(index) => {
                 let provider = Provider::ALL[index];
                 match provider.auth() {
+                    // OpenRouter signs in through the browser; /settings still takes a typed key.
+                    ProviderAuth::ApiKey { .. }
+                        if provider == Provider::OpenRouter && provider.resolve_key().is_none() =>
+                    {
+                        After::CloseAndSend(WorkerCmd::LoginProvider { provider })
+                    }
                     ProviderAuth::ApiKey { .. } if provider.resolve_key().is_none() => {
                         After::Push(Overlay::ApiKey {
                             provider,

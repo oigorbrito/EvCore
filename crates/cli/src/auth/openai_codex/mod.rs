@@ -12,9 +12,9 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::Mutex;
 
-mod browser;
-mod callback;
-mod pkce;
+pub(super) mod browser;
+pub(super) mod callback;
+pub(super) mod pkce;
 
 const CLIENT_ID: &str = "app_EMoamEEZ73f0CkXaXp7hrann";
 const REFRESH_URL: &str = "https://auth.openai.com/oauth/token";
@@ -504,11 +504,16 @@ fn home_from(
 }
 
 fn orcacode_auth_path() -> Result<PathBuf, CredentialError> {
+    orcacode_auth_dir().map(|dir| dir.join("openai-codex.json"))
+}
+
+/// Directory for EvCore-owned OAuth credentials; shared with other providers.
+pub(in crate::auth) fn orcacode_auth_dir() -> Result<PathBuf, CredentialError> {
     std::env::var_os("XDG_CONFIG_HOME")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
         .or_else(|| home_dir().map(|home| home.join(".config")))
-        .map(|path| path.join("orcacode/auth/openai-codex.json"))
+        .map(|path| path.join("orcacode/auth"))
         .filter(|path| path.is_absolute())
         .ok_or_else(|| {
             CredentialError::new(

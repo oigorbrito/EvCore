@@ -23,7 +23,7 @@ pub async fn bind(port: u16) -> std::io::Result<TcpListener> {
 pub async fn wait_for_callback<T, F, Fut>(
     listener: &TcpListener,
     path: &str,
-    expected_state: &str,
+    expected_state: Option<&str>,
     timeout: Duration,
     complete: F,
 ) -> Result<T, String>
@@ -45,7 +45,7 @@ where
 async fn accept_code<T, F, Fut>(
     listener: &TcpListener,
     path: &str,
-    expected_state: &str,
+    expected_state: Option<&str>,
     complete: F,
 ) -> Result<T, String>
 where
@@ -86,7 +86,7 @@ enum Check {
     Code(String),
 }
 
-async fn validate(stream: &mut TcpStream, path: &str, expected_state: &str) -> Check {
+async fn validate(stream: &mut TcpStream, path: &str, expected_state: Option<&str>) -> Check {
     let head = match tokio::time::timeout(CONNECTION_TIMEOUT, read_head(stream)).await {
         Ok(Ok(head)) => head,
         _ => {
@@ -109,9 +109,12 @@ async fn validate(stream: &mut TcpStream, path: &str, expected_state: &str) -> C
             .find(|(name, _)| name == key)
             .map(|(_, value)| value.into_owned())
     };
-    if param("state").as_deref() != Some(expected_state) {
-        respond(stream, 400, "Bad Request", PAGE_STATE_MISMATCH).await;
-        return Check::Ignore;
+    // Providers that send no `state` (OpenRouter) pass None and rely on the random path.
+    if let Some(expected) = expected_state {
+        if param("state").as_deref() != Some(expected) {
+            respond(stream, 400, "Bad Request", PAGE_STATE_MISMATCH).await;
+            return Check::Ignore;
+        }
     }
     if param("error").is_some() {
         respond(stream, 400, "Bad Request", PAGE_DENIED).await;
@@ -154,10 +157,9 @@ async fn respond(stream: &mut TcpStream, status: u16, reason: &str, body: &str) 
 
 // Static pages only: nothing from the request is echoed back.
 const PAGE_SIGNED_IN: &str =
-    "<!doctype html><title>EvCore</title><p>Signed in to OpenAI. You may close this page.</p>";
-const PAGE_FAILED: &str = "<!doctype html><title>EvCore</title><p>OpenAI sign-in failed. Return to EvCore for the error details.</p>";
-const PAGE_DENIED: &str =
-    "<!doctype html><title>EvCore</title><p>OpenAI sign-in was not completed.</p>";
+    "<!doctype html><title>EvCore</title><p>Sign-in complete. You may close this page.</p>";
+const PAGE_FAILED: &str = "<!doctype html><title>EvCore</title><p>Sign-in failed. Return to EvCore for the error details.</p>";
+const PAGE_DENIED: &str = "<!doctype html><title>EvCore</title><p>Sign-in was not completed.</p>";
 const PAGE_STATE_MISMATCH: &str = "<!doctype html><title>EvCore</title><p>State mismatch.</p>";
 const PAGE_MISSING_CODE: &str =
     "<!doctype html><title>EvCore</title><p>Missing authorization code.</p>";
@@ -203,7 +205,7 @@ mod tests {
         let result = wait_for_callback(
             &listener,
             "/auth/callback",
-            "st",
+            Some("st"),
             Duration::from_secs(5),
             complete,
         )
@@ -278,7 +280,7 @@ mod tests {
             wait_for_callback(
                 &listener,
                 "/auth/callback",
-                "st",
+                Some("st"),
                 Duration::from_secs(300),
                 ok_complete,
             )
@@ -296,7 +298,7 @@ mod tests {
         let result = wait_for_callback(
             &listener,
             "/auth/callback",
-            "st",
+            Some("st"),
             Duration::from_millis(50),
             ok_complete,
         )

@@ -334,7 +334,7 @@ impl Endpoint {
             Provider::CheaperInference => {
                 orca_harness_model_providers::cheaperinference::list_models().await
             }
-            Provider::OpenRouter | Provider::OpenAi | Provider::Local => {
+            Provider::OpenRouter | Provider::OpenAi | Provider::XAi | Provider::Local => {
                 openrouter::list_models(&self.base_url, self.api_key.as_deref()).await
             }
         }
@@ -416,7 +416,11 @@ impl Endpoint {
                 }
                 Arc::new(model)
             }
-            Provider::Vercel | Provider::CheaperInference | Provider::OpenAi | Provider::Local => {
+            Provider::Vercel
+            | Provider::CheaperInference
+            | Provider::OpenAi
+            | Provider::XAi
+            | Provider::Local => {
                 let mut model = OpenAiModel::new(self.model.as_str())
                     .base_url(self.base_url.clone())
                     .user_agent(ORCACODE_USER_AGENT);

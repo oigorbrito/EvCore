@@ -72,7 +72,8 @@ OPTIONS:
   -v, -V, --version  print the version and exit
 
 In the TUI, /provider selects local, OpenAI API, OpenRouter, Vercel AI Gateway,
-CheaperInference, Anthropic, or the OpenAI Codex ChatGPT-subscription provider.
+CheaperInference, Anthropic, xAI (SuperGrok / X Premium), or the OpenAI Codex
+ChatGPT-subscription provider.
 Selecting openai-codex starts the browser login (device code if port 1455 is busy); an existing
 official Codex login is also imported.
 No API key is required. /models [filter] opens the model catalog,
@@ -242,6 +243,7 @@ pub(crate) fn parse_run_args(args: Vec<String>) -> Result<Config, String> {
         Provider::CheaperInference => Provider::CheaperInference.base_url().into(),
         Provider::OpenAiCodex => orca_harness_model_providers::openai_codex::CODEX_BASE_URL.into(),
         Provider::Anthropic => Provider::Anthropic.base_url().into(),
+        Provider::XAi => crate::auth::xai::BASE_URL.into(),
         Provider::OpenAi if api_key.is_some() => "https://api.openai.com/v1".into(),
         Provider::OpenAi | Provider::Local => "http://localhost:11434/v1".into(),
     });

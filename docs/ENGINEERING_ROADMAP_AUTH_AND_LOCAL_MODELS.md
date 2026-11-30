@@ -1,7 +1,7 @@
 # Roadmap de engenharia: autenticação, providers e modelos locais
 
 Estado: **proposta documental, com uma mudança de Fase 4 implementada fora da sequência** (login do Codex por navegador; ver seção K). As demais fases não foram iniciadas.
-Data de referência: 2026-11-18 (atualização de 2026-11-16). Commit de referência do EvCore: `636b34f` (2026-11-18). `a2b35b8` é ancestral desse commit e era a referência original.
+Data de referência: 2026-11-18 (atualização de 2026-11-16). Commit de referência do EvCore: `e4e8d9a` (2026-11-18; contém a mudança de login, sobre `636b34f`). `a2b35b8` é ancestral desse commit e era a referência original.
 
 Este documento é permanente. Leia-o antes de alterar autenticação, providers, credenciais ou modelos locais, e antes de propor qualquer mudança nessas áreas. Ele não autoriza implementação: cada fase tem um gate de aprovação.
 
@@ -367,7 +367,8 @@ Externas (SHA de HEAD coletado em 2026-11-16 via `git ls-remote`; a Fase 0 deve 
 | Fase 2 (testes empíricos) | **Não concluída.** Parcial: testes unitários do login e uma execução manual real (K.3). | Seção K.3 |
 | Fase 3 (decisão técnica) para **login por navegador** | **Aprovada pelo responsável em 2026-11-16**, decisões 1 a 4 (cliente, porta, dependências, método padrão). | `docs/plan/2026-11-16-openai-codex-browser-login.md`, seção 5. Registro: mensagens do responsável no chat de 2026-11-16 ("confirmo", "copiar do pi", "go"). |
 | Fase 3 para o **restante da Fase 4** (persistência, lock entre processos, fallbacks) | **Não aprovada.** | Nenhuma spec aprovada |
-| Fase 4 (login por navegador) | **Implementada, não mesclada.** Fora da sequência: Fases 0 a 2 não concluídas. | Seção K.2 |
+| Fase 3 para **xAI** (device flow, sem `referrer`, renovação antes de expirar, formato de `xai.json`) | **Aprovada pelo responsável** ("aprovados", depois "aplique"). | Mensagens do responsável em 2026-11-18. |
+| Fase 4 (login por navegador) | **Commitada em `e4e8d9a` na branch `claude/tender-hawking-dcgx72`; não mesclada nem enviada.** Fora da sequência: Fases 0 a 2 não concluídas. | Seção K.2 |
 
 Observação: o gate da Fase 3 para o login por navegador foi dado depois de uma especificação escrita pelo agente. As Fases 1 e 2 que o roadmap exige antes da Fase 4 não foram executadas. Esse desvio fica registrado aqui e não é corrigido por retroação.
 
@@ -406,3 +407,32 @@ Observações reais (não automatizadas):
 - Porta ocupada: o fallback para o device flow está descrito na mensagem de código, mas não foi observado em execução real.
 
 Limitações: `make` não está instalado neste Windows. Os comandos acima reproduzem `make check` e `make test` manualmente. `make test` também executa `benchmarks/run_reporting_tests.sh`, que não foi executado. Teste de compatibilidade de credenciais e fallback manual não foram feitos.
+
+### K.4 Provedor xAI por device flow (2026-11-18)
+
+Escopo aprovado: device flow RFC 8628 em `auth.x.ai`, sem o parâmetro `referrer`; renovação do token antes de expirar; credencial em `orcacode/auth/xai.json` (modo 0600); modelo padrão `grok-4`; base `https://api.x.ai/v1` pelo adapter OpenAI-compatível.
+
+Arquivos: `crates/cli/src/auth/xai.rs` (novo); `msg.rs` (variante `XAi`); `auth/mod.rs`, `auth/openai_codex/mod.rs` (diretório de credenciais compartilhado, `orcacode_auth_dir`); `main.rs`, `context_window.rs`, `run_args.rs` (ajuda e URL); `runtime/worker.rs` e `runtime/worker/login.rs` (token renovado ao trocar de provedor e após login).
+
+Verificação:
+- `cargo test -p orcacode --bin orcacode auth::xai`: 9 passam (interpretação do device code, intervalo padrão, rejeição de URI não-https, estados RFC 8628, sucesso, refresh sem rotação, janela de renovação, ida e volta do arquivo).
+- `cargo test -p orcacode`: 640 passam e 9 falham. As 9 são as da baseline (plugins, imagens, política de shell, instruções, rotação de sessão). O teste de tema, intermitente, passou nesta rodada.
+- `cargo fmt --all --check`: exit 0. `ci/check-source-size.sh`: exit 0. `cargo clippy -p orcacode --all-targets`: sem aviso nos arquivos novos; os avisos existentes estão em linhas que não foram alteradas.
+
+Observações reais:
+- Endpoint de device code, sem conta, via `urllib` (2026-11-18): HTTP 200 sem `referrer`; campos `device_code`, `user_code`, `verification_uri` (`https://accounts.x.ai/oauth2/device`), `interval` 5, `expires_in` 1800.
+- Código do EvCore, teste temporário removido depois: `xai::login` chamou o endpoint real, recebeu a URI em `accounts.x.ai` e a mensagem de progresso com o código, e aguardou aprovação até o tempo de 20 s. Nada foi aprovado nem gravado.
+
+Limitações conhecidas:
+- A renovação de token não foi testada contra o servidor real (não há refresh token válido sem login do usuário).
+- Ao iniciar a sessão, a chave é lida só se o token ainda for válido (`fresh_token`). Depois de expirar, o caminho é trocar de provedor na TUI ou fazer login de novo.
+- Quando a renovação falha em `fresh_key`, o erro é descartado e o modelo é criado sem chave. A mensagem final fica como 401. Melhoria pendente: exibir o motivo.
+- A CLI não tem flag `--provider`. O xAI é escolhido em `/provider` na TUI.
+- `NOTICE` e `PROVENANCE.md` não foram atualizados porque `AGENTS.md` proíbe a edição sem decisão. A atribuição MIT ao Pi, ao pi-rs e ao agent-code está nos cabeçalhos de `browser.rs`, `openrouter.rs` e `xai.rs`. Pendente: decidir se a atribuição vai para `NOTICE`.
+
+Correção após teste do usuário (2026-11-18): o fluxo do xAI não abria o navegador, porque `xai::login` só mostrava a URL. Agora chama `open_browser` (mesma função do Codex e do OpenRouter) com `verification_uri_complete`, que já traz o código. Verificação: teste `keeps_the_complete_link_when_provided`; chamada real ao endpoint mostrou a URL `https://accounts.x.ai/oauth2/device?user_code=…` como link de progresso. Abertura visual do navegador: **não confirmada pelo agente**; depende do teste do usuário.
+
+Correção após "http 403" do usuário (2026-11-18): o servidor de device code e o polling foram observados, e o 403 não aparece durante a espera. Observações reais sem aprovação: device code HTTP 200 (intervalo 5 s); polling de código não aprovado HTTP 400 `authorization_pending`; token inválido HTTP 400 `invalid_grant`; `api.x.ai/v1/models` com token inválido HTTP 400 e sem token HTTP 401. O agent-code documenta que um 403 na troca de token indica conta sem acesso OAuth (SuperGrok/X Premium). Causa provável: aprovação concedida, troca de token recusada. Para diagnosticar com precisão, o EvCore agora mostra a descrição do servidor e explica o 403. Como alternativa, `XAI_API_KEY` passa a ser usada quando o login OAuth falha ou não existe. Testes: `forbidden_response_explains_the_entitlement_and_the_fallback`, `other_failures_show_the_server_description`, `blank_api_key_is_ignored`; `auth::` passa com 36 testes. Pendente: o texto exato do 403 vindo do usuário.
+
+Pendente antes de considerar concluído: login real pelo usuário (`/provider` → `xai` → aprovar no navegador) e uma mensagem de chat respondida pelo modelo.
+

@@ -59,7 +59,7 @@ impl Pending {
         callback::wait_for_callback(
             &self.listener,
             CALLBACK_PATH,
-            &self.state,
+            Some(&self.state),
             CALLBACK_TIMEOUT,
             |code| async move {
                 progress("authorization approved · exchanging credentials…".into());
@@ -90,7 +90,7 @@ fn authorize_url(challenge: &str, state: &str) -> String {
 }
 
 /// Best effort: the URL is always shown to the user, so a failed launch is not an error.
-fn open_browser(url: &str) {
+pub(in crate::auth) fn open_browser(url: &str) {
     #[cfg(windows)]
     let spawned = std::process::Command::new("rundll32")
         .args(["url.dll,FileProtocolHandler", url])

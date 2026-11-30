@@ -65,7 +65,9 @@ pub(super) async fn finished<F>(
             let mut candidate = endpoint.clone();
             candidate.provider = provider;
             candidate.base_url = provider.base_url().into();
-            candidate.api_key = None;
+            // Same key rule as a provider switch: the env var wins, else the stored key.
+            // Leaving it None built the model without credentials (401 after OpenRouter login).
+            candidate.api_key = provider.fresh_key().await;
             candidate.reasoning_effort = None;
             let requested = config::stored_model(provider.label());
             candidate.model = match candidate.catalog_model(requested.as_deref()).await {

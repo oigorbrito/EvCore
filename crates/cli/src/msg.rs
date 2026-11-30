@@ -16,6 +16,7 @@ pub enum Provider {
     OpenAi,
     OpenAiCodex,
     Anthropic,
+    XAi,
     Local,
 }
 
@@ -27,13 +28,14 @@ pub enum ProviderAuth {
 }
 
 impl Provider {
-    pub const ALL: [Provider; 7] = [
+    pub const ALL: [Provider; 8] = [
         Provider::OpenRouter,
         Provider::Vercel,
         Provider::CheaperInference,
         Provider::OpenAi,
         Provider::OpenAiCodex,
         Provider::Anthropic,
+        Provider::XAi,
         Provider::Local,
     ];
 
@@ -45,6 +47,7 @@ impl Provider {
             Provider::OpenAi => "openai",
             Provider::OpenAiCodex => "openai-codex",
             Provider::Anthropic => "anthropic",
+            Provider::XAi => "xai",
             Provider::Local => "local",
         }
     }
@@ -64,6 +67,7 @@ impl Provider {
             Provider::OpenAi => "https://api.openai.com/v1",
             Provider::OpenAiCodex => orca_harness_model_providers::openai_codex::CODEX_BASE_URL,
             Provider::Anthropic => orca_harness_model_providers::anthropic::ANTHROPIC_BASE_URL,
+            Provider::XAi => crate::auth::xai::BASE_URL,
             Provider::Local => "http://localhost:11434/v1",
         }
     }
@@ -86,6 +90,7 @@ impl Provider {
             Provider::Anthropic => ProviderAuth::ApiKey {
                 environment: "ANTHROPIC_API_KEY",
             },
+            Provider::XAi => ProviderAuth::OAuth,
             Provider::Local => ProviderAuth::None,
         }
     }
@@ -114,7 +119,22 @@ impl Provider {
     /// The key a session would use without an explicit override:
     /// environment first, then the config file.
     pub fn resolve_key(self) -> Option<String> {
+        if self == Provider::XAi {
+            return crate::auth::xai::fresh_token();
+        }
         self.env_key().or_else(|| self.stored_key())
+    }
+
+    /// Like `resolve_key`, but refreshes an expiring OAuth token first. Used when a
+    /// session starts on this provider, so the model is built with a usable token.
+    pub async fn fresh_key(self) -> Option<String> {
+        if self == Provider::XAi {
+            return match crate::auth::xai::access_token().await {
+                Ok(token) => Some(token),
+                Err(_) => crate::auth::xai::env_api_key(),
+            };
+        }
+        self.resolve_key()
     }
 
     /// The model a session starts on when nothing is selected: no flag, no
@@ -130,6 +150,7 @@ impl Provider {
             Provider::OpenAi => "gpt-4o-mini",
             Provider::OpenAiCodex => "gpt-5.4",
             Provider::Anthropic => "claude-haiku-4-5",
+            Provider::XAi => "grok-4",
             Provider::Local => "qwen3.5:9b",
         }
     }
