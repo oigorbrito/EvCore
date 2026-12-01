@@ -30,7 +30,7 @@ tokio = { workspace = true, features = ["signal", "net"] }
 futures-util = { workspace = true }
 base64 = "0.22"
 ring = "0.17"
-ratatui = "0.29"
+ratatui = "0.30"
 crossterm = { version = "0.28", features = ["event-stream"] }
 textwrap = "0.16"
 unicode-width = "0.2"
