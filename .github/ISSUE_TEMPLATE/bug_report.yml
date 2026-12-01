@@ -1,0 +1,50 @@
+name: "Bug Report"
+description: "Report a defect with observable, reproducible evidence."
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Evidence Rule:** *IMPLEMENTED != EXECUTED, EXECUTED != VERIFIED*.
+        Describe the defect with concrete evidence (logs, commands run, terminal output).
+  - type: textarea
+    id: description
+    attributes:
+      label: "Problem Description"
+      description: "A clear and concise explanation of the unexpected behavior."
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: "Steps to Reproduce"
+      description: "Exact steps, commands, or calls executed."
+      placeholder: |
+        1. Run command '...'
+        2. Send payload '...'
+        3. Observe error '...'
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "Observed Evidence (Logs / Output)"
+      description: "Paste terminal logs, stack traces, or harness output."
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected Behavior"
+      description: "What should have happened according to specifications."
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "Environment & Versions"
+      description: "OS, runtime version, branch, or commit SHA."
+      placeholder: "Linux/Windows, runtime version, commit abc1234"
+    validations:
+      required: false

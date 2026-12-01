@@ -1,0 +1,40 @@
+name: "Feature / Change Request"
+description: "Propose a new capability or technical improvement with measurable criteria."
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every feature proposal should define clear, verifiable acceptance criteria.
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Problem or Use Case"
+      description: "What problem does this solve or what capability does it add?"
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: "Proposed Solution"
+      description: "Technical description of the suggested approach."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: "Verifiable Acceptance Criteria"
+      description: "How will we know with evidence that the task is complete and correct?"
+      placeholder: |
+        - [ ] Automated test suite runs and passes.
+        - [ ] Repository harness introduces no new GAPs.
+        - [ ] Relevant documentation is updated.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "Alternatives Considered"
+      description: "Other evaluated approaches and reasons for not choosing them."
+    validations:
+      required: false

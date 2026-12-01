@@ -1,0 +1,10 @@
+# Example only — not active until renamed to .github/dependabot.yml.
+# Keeps pinned GitHub Actions up to date regardless of project stack.
+# Add your stack's package-ecosystem (e.g. npm, pip, gomod, cargo, nuget) when needed.
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

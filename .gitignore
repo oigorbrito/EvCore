@@ -1,0 +1,36 @@
+# Secrets & Local Environment
+.env
+.env.*
+!.env.example
+
+# Operating System
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors & IDEs
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs, Cache & Temporary Files
+*.log
+tmp/
+temp/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+coverage/
+
+# Common Build & Dependency Artifacts
+dist/
+build/
+out/
+node_modules/
