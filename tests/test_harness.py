@@ -26,7 +26,12 @@ class HarnessTests(unittest.TestCase):
     def test_release_activates_release_conditioned_checks(self):
         s = self.base_state()
         s["release"]["made"] = True
-        fs = h.findings(s, ROOT)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            (tmp / "README.md").write_text("# Demo\n\n**STATUS: NOT_RELEASED**\n", encoding="utf-8")
+            (tmp / "docs").mkdir()
+            (tmp / "docs" / "RELEASE.md").write_text("# Release\n\nTBD\n", encoding="utf-8")
+            fs = h.findings(s, tmp)
         self.assertTrue(any(x.control == "OSPS-DO-01.01" and x.status == h.GAP for x in fs))
 
     def test_level_two_reassessment_is_signal_not_auto_promotion(self):

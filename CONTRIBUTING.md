@@ -1,25 +1,59 @@
-# Contributing
+# Contributing to EvCore
 
-## Contribution process
+Contributions are welcome: bug reports, docs fixes, new providers, tools and
+extensions.
 
-1. Open or reference an issue when a change is non-trivial.
-2. Work in a branch rather than committing directly to the primary branch.
-3. Keep changes scoped and reviewable.
-4. Add or update tests when behavior changes.
-5. Run the canonical verification locally (plus your stack's test suite):
+EvCore is derived from [Orca Harness](https://github.com/okikorg/orca-harness).
+Issues and pull requests for EvCore go to this repository. Problems that also
+exist in upstream Orca Harness can be reported there too, but keep EvCore
+reports in EvCore.
 
-```bash
-python scripts/harness.py
-python -m unittest discover -s tests -v
-```
+## Workflow
 
-6. Open a pull request describing the change and the executed evidence.
-7. Do not report any check as passing unless it was executed against the current change.
+1. Open an [issue](https://github.com/oigorbrito/EvCore/issues) to report a
+   bug or discuss a change before you build it.
+2. Fork, branch, and keep the change focused. Match the surrounding code and
+   add tests for behavior you change.
+3. Run the canonical verification locally before opening a pull request:
+   - Rust checks and tests: `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all --check`
+   - Repository harness: `python scripts/harness.py` and `python -m unittest discover -s tests -v`
+4. Do not report any check as passing unless it was executed against the current change.
 
-## Acceptable contributions
+Compatibility names stay as they are: crate names `orcacode` and
+`orca-harness-*`, the `orcacode` binary, `ORCA_*` variables, and the
+configuration, session and credential paths. Do not rename them in a
+contribution. See [PROVENANCE.md](PROVENANCE.md) for the full list.
 
-Changes must preserve documented interfaces and invariants, avoid committing generated binaries into version control, and keep dependency changes explicit and reviewable.
+## Using AI tools and agents
 
-## Testing policy
+Using AI coding tools and agents (Claude Code, Orcacode, Copilot, Cursor and
+similar) is fine for most contributions, including providers, tools,
+extensions, the CLI, workflows, tests and docs. The usual bar still applies:
+you are the author of the pull request, so read and understand every line you
+submit, and make sure it builds and passes the checks above.
 
-At repository bootstrap, tests may be minimal. As the project matures, the applicable OSPS target level determines whether automated CI tests, documented test execution, and a test-update policy become mandatory. See `docs/MATURITY.md`.
+### Exception: `crates/harness-core`
+
+`crates/harness-core` is the kernel every other crate depends on. Changes to
+it need human review:
+
+- A human must review and understand every change to `crates/harness-core`
+  before it is submitted. Do not open a pull request with agent-written core
+  changes that nobody has read.
+- Say in the pull request description when AI tools were used for core
+  changes, and what you checked by hand.
+- Core changes are reviewed by a maintainer before merge, regardless of how
+  they were written.
+- If you are running an agent on this repo, configure it to ask before editing
+  `crates/harness-core`.
+
+## Maturity and Releases
+
+EvCore has no release channel yet. Do not add tags, release workflows or
+publishing steps in a contribution. See [ci/README.md](ci/README.md) and
+[docs/MATURITY.md](docs/MATURITY.md).
+
+## License
+
+By contributing you agree that your contributions are licensed under the
+Apache License 2.0.

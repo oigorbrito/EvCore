@@ -84,7 +84,7 @@ def contains_placeholder(path: Path, tokens=("TBD", "STATUS: NOT_RELEASED", "STA
     return any(t in text for t in tokens)
 
 
-SOURCE_DIRS = ("src", "app", "lib", "pkg", "cmd", "internal", "packages")
+SOURCE_DIRS = ("src", "app", "lib", "pkg", "cmd", "internal", "packages", "crates")
 TEST_DIRS = ("tests", "test", "spec", "__tests__")
 COLOCATED_TEST_PATTERNS = ("*_test.*", "*.test.*", "*.spec.*", "*Test.*", "*Tests.*")
 
@@ -112,6 +112,10 @@ def project_test_files(root: Path = ROOT) -> list[Path]:
         if src_dir.exists():
             for pat in COLOCATED_TEST_PATTERNS:
                 found.extend(p for p in src_dir.rglob(pat) if p.is_file())
+            for test_dirname in TEST_DIRS:
+                for nested_tests in src_dir.rglob(test_dirname):
+                    if nested_tests.is_dir():
+                        found.extend(p for p in nested_tests.rglob("*") if p.is_file() and p.name != ".gitkeep")
     seen: set[Path] = set()
     result: list[Path] = []
     for p in found:
